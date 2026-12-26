@@ -8,6 +8,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -15,10 +16,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.realme.unlink.R
 
+private val BaseFlexVariation = FontVariation.Settings(
+    FontVariation.Setting("ROND", 100f),
+)
+
 private fun googleSansFlex(weight: FontWeight): Font = Font(
     resId = R.font.google_sans_flex,
     weight = weight,
-    variationSettings = FontVariation.Settings(
+    variationSettings = BaseFlexVariation.merge(
         FontVariation.weight(weight.weight),
     ),
 )
@@ -34,6 +39,23 @@ private val GoogleSansFlex = FontFamily(
 /** Keep the bundled license discoverable in the packaged resources. */
 @Suppress("unused")
 private val GoogleSansFlexLicense = R.raw.google_sans_flex_ofl
+
+/** Distinct rounded Google Sans Flex style for the connected device name. */
+val DeviceNameTextStyle = TextStyle(
+    fontFamily = FontFamily(
+        Font(
+            resId = R.font.google_sans_flex,
+            weight = FontWeight.Medium,
+            variationSettings = BaseFlexVariation.merge(
+                FontVariation.weight(FontWeight.Medium.weight),
+            ),
+        ),
+    ),
+    fontWeight = FontWeight.Medium,
+    fontSize = 18.sp,
+    lineHeight = 23.sp,
+    letterSpacing = 0.sp,
+)
 
 private val UnlinkTypography = Typography(GoogleSansFlex).let { base ->
     base.copy(
