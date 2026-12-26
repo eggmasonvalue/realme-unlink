@@ -33,15 +33,15 @@ graph TD
 
 | Path | Responsibility |
 | --- | --- |
-| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:206` | Root state rendering, pinned top bar, wavy busy indicator, and modal-sheet coordination. |
-| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:598` | Compact device header with morphing polygon badge and battery pill. |
+| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:205` | Root state rendering, pinned top bar, wavy busy indicator, and modal-sheet coordination. |
+| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:597` | Compact device header with morphing polygon badge and battery pill. |
 | `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:948` | Noise control card with connected M3E `ButtonGroup` and Adjust action. |
-| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:1127` | Sound segmented list group (Equalizer, Dynamic bass, Spatial audio, Volume enhancer). |
-| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:1298` | Device settings segmented list group ordered by expected use. |
-| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:1574` | ANC level, Smart de-wind, and connected M3E `ButtonGroup` cycling sheet. |
-| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:1883` | Hardware/custom EQ sheet with `FlexBox` curated suggestions and stateful sliders. |
-| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:2127` | Dynamic bass sheet with stateful band sliders. |
-| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:2282` | Shared button-assignment sheet and animated action picker. |
+| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:1128` | Sound segmented list group (Equalizer, Dynamic bass, Spatial audio, Volume enhancer). |
+| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:1299` | Device settings segmented list group ordered by expected use. |
+| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:1575` | ANC level, Smart de-wind, and connected M3E `ButtonGroup` cycling sheet. |
+| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:1884` | Hardware/custom EQ sheet with `FlexBox` curated suggestions and stateful sliders. |
+| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:2128` | Dynamic bass sheet with stateful band sliders. |
+| `app/src/main/java/app/realme/unlink/ui/UnlinkApp.kt:2283` | Shared button-assignment sheet and animated action picker. |
 | `app/src/main/java/app/realme/unlink/ui/UnlinkHaptics.kt:16` | Semantic haptic feedback wrapper backed by Android 17 `HapticFeedbackType` primitives. |
 | `app/src/main/java/app/realme/unlink/ui/UnlinkTheme.kt:56` | Dynamic Material 3 Expressive theme and bundled variable Google Sans Flex typography. |
 | `app/src/main/res/font/google_sans_flex.ttf:1` | Local variable font asset (`GoogleSansFlex[ROND,opsz,slnt,wdth,wght].ttf`). |

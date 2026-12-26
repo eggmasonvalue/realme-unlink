@@ -42,9 +42,8 @@ import androidx.compose.foundation.shape.PolygonShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.outlined.NoiseAware
-import androidx.compose.material.icons.outlined.NoiseControlOff
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Block
@@ -52,23 +51,23 @@ import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BluetoothDisabled
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.NoiseAware
 import androidx.compose.material.icons.rounded.NoiseControlOff
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.PhoneInTalk
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.RingVolume
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.SpatialAudio
-import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
@@ -642,8 +641,9 @@ private fun DeviceHeader(snapshot: HeadsetSnapshot) {
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        Icons.Rounded.Headphones,
+                        painter = painterResource(R.drawable.ic_unlink_tile),
                         contentDescription = null,
+                        modifier = Modifier.size(24.dp),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }
@@ -975,8 +975,13 @@ private fun NoiseControlCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val headerIconPainter: Painter = when (selectedMode) {
+                    NoiseMode.Off -> rememberVectorPainter(Icons.Rounded.NoiseControlOff)
+                    NoiseMode.Ambient -> rememberVectorPainter(Icons.Rounded.NoiseAware)
+                    NoiseMode.Anc, null -> painterResource(R.drawable.ic_mode_anc)
+                }
                 Icon(
-                    painterResource(R.drawable.ic_mode_anc),
+                    painter = headerIconPainter,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
                     tint = MaterialTheme.colorScheme.secondary,
@@ -1051,12 +1056,8 @@ private fun NoiseControlCard(
                             val interactionSource = remember { MutableInteractionSource() }
                             val iconPainter: Painter = when (mode) {
                                 NoiseMode.Anc -> painterResource(R.drawable.ic_mode_anc)
-                                NoiseMode.Off -> rememberVectorPainter(
-                                    if (selected) Icons.Rounded.NoiseControlOff else Icons.Outlined.NoiseControlOff,
-                                )
-                                NoiseMode.Ambient -> rememberVectorPainter(
-                                    if (selected) Icons.Rounded.NoiseAware else Icons.Outlined.NoiseAware,
-                                )
+                                NoiseMode.Off -> rememberVectorPainter(Icons.Rounded.NoiseControlOff)
+                                NoiseMode.Ambient -> rememberVectorPainter(Icons.Rounded.NoiseAware)
                             }
                             ToggleButton(
                                 checked = selected,
@@ -1160,7 +1161,7 @@ private fun SoundSection(
         if (snapshot.hasDynamicBass) {
             add(
                 SoundItem.Navigation(
-                    icon = Icons.Rounded.Speaker,
+                    icon = Icons.Rounded.GraphicEq,
                     title = "Dynamic bass",
                     summary = dynamicBassSummary(dynamicBass, writableBassBands),
                     enabled = !busy,
@@ -1233,7 +1234,7 @@ private fun SoundSection(
                     },
                     trailingContent = {
                         Icon(
-                            Icons.Rounded.ChevronRight,
+                            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             contentDescription = "Open ${item.title}",
                         )
                     },
@@ -1314,7 +1315,7 @@ private fun SettingsGroup(
         if (snapshot.buttonMappings.isNotEmpty()) {
             add(SettingsItem.ButtonControls)
         }
-        autoAnswer?.let { add(SettingsItem.SwitchItem(Icons.Rounded.Headphones, "Auto answer", it)) }
+        autoAnswer?.let { add(SettingsItem.SwitchItem(Icons.Rounded.PhoneInTalk, "Auto answer", it)) }
     }
 
     if (items.isEmpty()) return
@@ -1425,7 +1426,7 @@ private fun SettingsGroup(
                     enabled = !busy,
                     leadingContent = {
                         Icon(
-                            Icons.Rounded.RingVolume,
+                            Icons.Rounded.NotificationsActive,
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
                             tint = if (snapshot.findModeActive) {
@@ -1491,7 +1492,7 @@ private fun SettingsGroup(
                     },
                     trailingContent = {
                         Icon(
-                            Icons.Rounded.ChevronRight,
+                            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             contentDescription = "Open button controls",
                         )
                     },
@@ -2170,7 +2171,7 @@ private fun DynamicBassSheet(
                 enabled = enabled,
                 leadingContent = {
                     Icon(
-                        Icons.Rounded.Speaker,
+                        Icons.Rounded.GraphicEq,
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
                         tint = MaterialTheme.colorScheme.secondary,
@@ -2359,7 +2360,7 @@ private fun ButtonControlsSheet(
                             },
                             trailingContent = {
                                 Icon(
-                                    Icons.Rounded.ChevronRight,
+                                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                     contentDescription = "Choose assignment",
                                 )
                             },
