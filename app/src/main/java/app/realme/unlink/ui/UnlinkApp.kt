@@ -4,7 +4,9 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.CapturedAnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,11 +15,13 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,8 +33,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerRounding
+import androidx.compose.foundation.shape.MorphPolygonShape
+import androidx.compose.foundation.shape.PolygonShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -68,6 +76,7 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -76,7 +85,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -125,6 +133,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.blur.BlurRadiusSpec
+import androidx.compose.ui.graphics.blur.BlurStop
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -434,7 +446,7 @@ fun UnlinkApp(
                 }
             }
 
-            AnimatedVisibility(
+            CapturedAnimatedVisibility(
                 visible = busy && !pullRefreshing && state is ConnectionState.Connected,
                 enter = fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
                 exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
@@ -558,9 +570,60 @@ private fun ExpressiveSwitch(
     )
 }
 
+private val AncBadgeShape = PolygonShape.star(
+    numPoints = 12,
+    innerRadiusRatio = 0.86f,
+    outerRounding = CornerRounding.fraction(0.6f),
+    innerRounding = CornerRounding.fraction(0.6f),
+)
+
+private val AmbientBadgeShape = PolygonShape.star(
+    numPoints = 8,
+    innerRadiusRatio = 0.80f,
+    outerRounding = CornerRounding.fraction(0.45f),
+    innerRounding = CornerRounding.fraction(0.45f),
+)
+
+private val OffBadgeShape = PolygonShape.circle()
+
+private val FindBadgeShape = PolygonShape.star(
+    numPoints = 6,
+    innerRadiusRatio = 0.76f,
+    outerRounding = CornerRounding.fraction(0.5f),
+    innerRounding = CornerRounding.fraction(0.5f),
+)
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DeviceHeader(snapshot: HeadsetSnapshot) {
+    val targetBadgeShape = when {
+        snapshot.findModeActive -> FindBadgeShape
+        snapshot.noise?.value in ANC_VALUES -> AncBadgeShape
+        snapshot.noise?.value == NoiseMode.Ambient.value -> AmbientBadgeShape
+        else -> OffBadgeShape
+    }
+    var fromBadgeShape by remember { mutableStateOf(targetBadgeShape) }
+    var toBadgeShape by remember { mutableStateOf(targetBadgeShape) }
+    val morphProgress = remember { Animatable(1f) }
+    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+
+    LaunchedEffect(targetBadgeShape) {
+        if (targetBadgeShape != toBadgeShape) {
+            fromBadgeShape = toBadgeShape
+            toBadgeShape = targetBadgeShape
+            morphProgress.snapTo(0f)
+            morphProgress.animateTo(1f, animationSpec = spatialSpec)
+        }
+    }
+
+    val badgeShape = remember(fromBadgeShape, toBadgeShape) {
+        MorphPolygonShape(
+            start = fromBadgeShape,
+            end = toBadgeShape,
+            progress = { morphProgress.value },
+        )
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -574,7 +637,7 @@ private fun DeviceHeader(snapshot: HeadsetSnapshot) {
         ) {
             Surface(
                 modifier = Modifier.size(48.dp),
-                shape = MaterialShapes.Cookie12Sided.toShape(),
+                shape = badgeShape,
                 color = MaterialTheme.colorScheme.primaryContainer,
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -775,8 +838,28 @@ private fun ConnectedDashboard(
         },
         modifier = Modifier.fillMaxSize(),
     ) {
+        val listState = rememberLazyListState()
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .blur {
+                    val topBlur = if (listState.canScrollBackward) 10.dp else 0.dp
+                    val bottomBlur = if (listState.canScrollForward) 10.dp else 0.dp
+                    blurRadiusSpec = if (topBlur > 0.dp || bottomBlur > 0.dp) {
+                        BlurRadiusSpec.verticalGradient(
+                            stops = listOf(
+                                BlurStop(0.00f, topBlur),
+                                BlurStop(0.06f, 0.dp),
+                                BlurStop(0.94f, 0.dp),
+                                BlurStop(1.00f, bottomBlur),
+                            ),
+                        )
+                    } else {
+                        BlurRadiusSpec.uniform(0.dp)
+                    }
+                    edgeTreatment = BlurredEdgeTreatment.Unbounded
+                },
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -928,6 +1011,7 @@ private fun NoiseControlCard(
                         onAdjust()
                     },
                     enabled = enabled,
+                    shapes = IconButtonDefaults.shapes(),
                     colors = IconButtonDefaults.filledTonalIconButtonColors(),
                 ) {
                     Icon(
@@ -941,58 +1025,80 @@ private fun NoiseControlCard(
             Spacer(Modifier.height(10.dp))
 
             val modes = NoiseMode.entries
-            Row(
+            ButtonGroup(
+                overflowIndicator = { menuState ->
+                    ButtonGroupDefaults.OverflowIndicator(menuState = menuState, enabled = enabled)
+                },
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 modes.forEachIndexed { index, mode ->
                     val selected = selectedMode == mode
-                    val iconPainter: Painter = when (mode) {
-                        NoiseMode.Anc -> painterResource(R.drawable.ic_mode_anc)
-                        NoiseMode.Off -> rememberVectorPainter(
-                            if (selected) Icons.Rounded.NoiseControlOff else Icons.Outlined.NoiseControlOff,
-                        )
-                        NoiseMode.Ambient -> rememberVectorPainter(
-                            if (selected) Icons.Rounded.NoiseAware else Icons.Outlined.NoiseAware,
-                        )
+                    val selectMode = {
+                        val target = when (mode) {
+                            NoiseMode.Anc -> if (noiseValue in ANC_VALUES) noiseValue else NoiseMode.Anc.value
+                            NoiseMode.Ambient -> NoiseMode.Ambient.value
+                            NoiseMode.Off -> NoiseMode.Off.value
+                        }
+                        if (target != noiseValue) {
+                            haptics.select()
+                            onSelect(target)
+                        }
                     }
-                    ToggleButton(
-                        checked = selected,
-                        onCheckedChange = {
-                            val target = when (mode) {
-                                NoiseMode.Anc -> if (noiseValue in ANC_VALUES) noiseValue else NoiseMode.Anc.value
-                                NoiseMode.Ambient -> NoiseMode.Ambient.value
-                                NoiseMode.Off -> NoiseMode.Off.value
+                    customItem(
+                        buttonGroupContent = {
+                            val interactionSource = remember { MutableInteractionSource() }
+                            val iconPainter: Painter = when (mode) {
+                                NoiseMode.Anc -> painterResource(R.drawable.ic_mode_anc)
+                                NoiseMode.Off -> rememberVectorPainter(
+                                    if (selected) Icons.Rounded.NoiseControlOff else Icons.Outlined.NoiseControlOff,
+                                )
+                                NoiseMode.Ambient -> rememberVectorPainter(
+                                    if (selected) Icons.Rounded.NoiseAware else Icons.Outlined.NoiseAware,
+                                )
                             }
-                            if (target != noiseValue) {
-                                haptics.select()
-                                onSelect(target)
+                            ToggleButton(
+                                checked = selected,
+                                onCheckedChange = { selectMode() },
+                                enabled = enabled,
+                                interactionSource = interactionSource,
+                                shapes = when (index) {
+                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                    modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                },
+                                colors = ToggleButtonDefaults.colors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .animateWidth(interactionSource)
+                                    .heightIn(min = 48.dp)
+                                    .semantics { role = Role.RadioButton },
+                            ) {
+                                Icon(
+                                    painter = iconPainter,
+                                    contentDescription = mode.label,
+                                    modifier = Modifier.size(24.dp),
+                                )
                             }
                         },
-                        enabled = enabled,
-                        shapes = when (index) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        menuContent = { menuState ->
+                            DropdownMenuItem(
+                                text = { Text(mode.label) },
+                                enabled = enabled,
+                                onClick = {
+                                    menuState.dismiss()
+                                    selectMode()
+                                },
+                            )
                         },
-                        colors = ToggleButtonDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .semantics { role = Role.RadioButton },
-                    ) {
-                        Icon(
-                            painter = iconPainter,
-                            contentDescription = mode.label,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
+                    )
                 }
             }
         }
@@ -1343,6 +1449,9 @@ private fun SettingsGroup(
                                 onFindMode(next)
                             },
                             enabled = !busy,
+                            shapes = FilledTonalToggleButtonDefaults.shapesFor(
+                                FilledTonalToggleButtonDefaults.MinHeight,
+                            ),
                             colors = FilledTonalToggleButtonDefaults.colors(
                                 checkedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
                                 checkedContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1622,35 +1731,61 @@ private fun NoiseAdjustmentSheet(
                 },
             )
 
-            Row(
+            ButtonGroup(
+                overflowIndicator = { menuState ->
+                    ButtonGroupDefaults.OverflowIndicator(menuState = menuState, enabled = enabled)
+                },
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 cycleOptions.forEachIndexed { index, (label, checked, onToggleCycle) ->
-                    ToggleButton(
-                        checked = checked,
-                        onCheckedChange = { onToggleCycle() },
-                        enabled = enabled,
-                        shapes = when (index) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            cycleOptions.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    customItem(
+                        buttonGroupContent = {
+                            val interactionSource = remember { MutableInteractionSource() }
+                            ToggleButton(
+                                checked = checked,
+                                onCheckedChange = { onToggleCycle() },
+                                enabled = enabled,
+                                interactionSource = interactionSource,
+                                shapes = when (index) {
+                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                    cycleOptions.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                },
+                                colors = ToggleButtonDefaults.colors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .animateWidth(interactionSource),
+                            ) {
+                                Text(
+                                    label,
+                                    style = if (checked) {
+                                        MaterialTheme.typography.labelLargeEmphasized
+                                    } else {
+                                        MaterialTheme.typography.labelLarge
+                                    },
+                                    maxLines = 1,
+                                )
+                            }
                         },
-                        colors = ToggleButtonDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                        )
-                    }
+                        menuContent = { menuState ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                enabled = enabled,
+                                onClick = {
+                                    menuState.dismiss()
+                                    onToggleCycle()
+                                },
+                            )
+                        },
+                    )
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -1665,12 +1800,30 @@ private fun NoiseAdjustmentSheet(
 
 @Composable
 private fun SheetColumn(content: @Composable ColumnScope.() -> Unit) {
+    val scrollState = rememberScrollState()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp, vertical = 8.dp)
             .heightIn(max = 680.dp)
-            .verticalScroll(rememberScrollState())
+            .blur {
+                val topBlur = if (scrollState.canScrollBackward) 10.dp else 0.dp
+                val bottomBlur = if (scrollState.canScrollForward) 10.dp else 0.dp
+                blurRadiusSpec = if (topBlur > 0.dp || bottomBlur > 0.dp) {
+                    BlurRadiusSpec.verticalGradient(
+                        stops = listOf(
+                            BlurStop(0.00f, topBlur),
+                            BlurStop(0.07f, 0.dp),
+                            BlurStop(0.93f, 0.dp),
+                            BlurStop(1.00f, bottomBlur),
+                        ),
+                    )
+                } else {
+                    BlurRadiusSpec.uniform(0.dp)
+                }
+                edgeTreatment = BlurredEdgeTreatment.Unbounded
+            }
+            .verticalScroll(scrollState)
             .padding(bottom = 16.dp),
         content = content,
     )
@@ -1843,9 +1996,11 @@ private fun EqualizerSheet(
                 mutableStateOf(EqSuggestions.matchingSuggestion(custom)?.id)
             }
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            FlexBox(
+                config = {
+                    wrap(FlexWrap.Wrap)
+                    gap(8.dp)
+                },
             ) {
                 EqSuggestions.suggestions.forEach { suggestion ->
                     val selected = selectedPresetId == suggestion.id

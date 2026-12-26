@@ -15,10 +15,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.realme.unlink.R
 
+private val BaseFlexVariation = FontVariation.Settings(
+    FontVariation.Setting("ROND", 100f),
+)
+
 private fun googleSansFlex(weight: FontWeight): Font = Font(
     resId = R.font.google_sans_flex,
     weight = weight,
-    variationSettings = FontVariation.Settings(
+    variationSettings = BaseFlexVariation.merge(
         FontVariation.weight(weight.weight),
     ),
 )
