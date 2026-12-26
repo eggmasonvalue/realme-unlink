@@ -20,8 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlexBox
-import androidx.compose.foundation.layout.FlexWrap
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -651,7 +650,7 @@ private fun DeviceHeader(snapshot: HeadsetSnapshot) {
             Spacer(Modifier.width(12.dp))
             Text(
                 snapshot.deviceName,
-                style = MaterialTheme.typography.titleMediumEmphasized,
+                style = DeviceNameTextStyle,
                 maxLines = 2,
                 modifier = Modifier.weight(1f),
             )
@@ -1997,11 +1996,9 @@ private fun EqualizerSheet(
                 mutableStateOf(EqSuggestions.matchingSuggestion(custom)?.id)
             }
 
-            FlexBox(
-                config = {
-                    wrap(FlexWrap.Wrap)
-                    gap(8.dp)
-                },
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 EqSuggestions.suggestions.forEach { suggestion ->
                     val selected = selectedPresetId == suggestion.id
@@ -2014,7 +2011,13 @@ private fun EqualizerSheet(
                             selectedPresetId = suggestion.id
                             bands = EqSuggestions.apply(custom, suggestion).dbValues
                         },
-                        label = { Text(suggestion.name) },
+                        label = {
+                            Text(
+                                suggestion.name,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        },
                         shapes = FilterChipDefaults.shapes(),
                         enabled = enabled,
                         leadingIcon = if (selected) {
