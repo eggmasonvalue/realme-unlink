@@ -3,7 +3,7 @@
 A local, account-free companion for **realme Buds Wireless 5 ANC (RMA2412)** on Pixel 10 / Android 17 (API 37).
 
 <!-- markdownlint-disable-next-line MD034 -->
-https://github.com/user-attachments/assets/43785865-576d-472c-b6cd-7261e10d0341
+https://github.com/user-attachments/assets/67dc110f-298c-423d-a6bc-f61d7d4dfe1f
 
 - No cloud dependency, telemetry, account, ads, or `INTERNET` permission.
 - Quick Settings tile entrypoint by default; opt-in app drawer icon via the top-bar menu.
